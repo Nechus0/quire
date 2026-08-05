@@ -65,17 +65,17 @@ function raus(status: number, koerper: unknown, herkunft: string | null): Respon
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-interface Bestellung { quellen: string[]; fokus: Fokus; anzahl: number }
+interface Bestellung { pruefung: string; fokus: Fokus; anzahl: number }
 
+/* Der Client nennt nur noch die Prüfung. Welche Dokumente verwendet
+   werden, entscheidet die Datenbank — es gibt also keine Dokumentliste
+   mehr, die sich unterschieben ließe. */
 function bestellungLesen(roh: unknown): Bestellung | string {
   if (typeof roh !== 'object' || roh === null) return 'Ungültige Anfrage.';
   const b = roh as Record<string, unknown>;
 
-  if (!Array.isArray(b.quellen)) return 'Keine Unterlagen angegeben.';
-  if (b.quellen.length < 1 || b.quellen.length > 20) return 'Zwischen einer und zwanzig Unterlagen.';
-  const quellen = b.quellen.map(String);
-  if (!quellen.every((q) => UUID.test(q))) return 'Ungültige Kennung einer Unterlage.';
-  if (new Set(quellen).size !== quellen.length) return 'Eine Unterlage ist doppelt angegeben.';
+  const pruefung = String(b.pruefung ?? '');
+  if (!UUID.test(pruefung)) return 'Keine Prüfung angegeben.';
 
   if (typeof b.fokus !== 'string' || !FOKUSSE.includes(b.fokus as Fokus)) {
     return 'Unbekannter Schwerpunkt.';
@@ -86,7 +86,7 @@ function bestellungLesen(roh: unknown): Bestellung | string {
     return 'Die Anzahl liegt zwischen 5 und 200.';
   }
 
-  return { quellen, fokus: b.fokus as Fokus, anzahl };
+  return { pruefung, fokus: b.fokus as Fokus, anzahl };
 }
 
 /* ---------------------------------------------------------------------
@@ -179,13 +179,13 @@ Deno.serve(async (anfrage: Request) => {
 
   const gelesen = bestellungLesen(koerper);
   if (typeof gelesen === 'string') return raus(400, { fehler: gelesen }, herkunft);
-  const { quellen, fokus, anzahl } = gelesen;
+  const { pruefung, fokus, anzahl } = gelesen;
 
   /* --- 4. Bestellen: alles in einer Datenbankanweisung --- */
 
   const { data: bestellt, error: bestellFehler } = await dienst
     .rpc('satz_bestellen', {
-      p_nutzer: user.id, p_quellen: quellen, p_fokus: fokus, p_wunsch: anzahl,
+      p_nutzer: user.id, p_pruefung: pruefung, p_fokus: fokus, p_wunsch: anzahl,
     });
 
   if (bestellFehler) {
@@ -199,7 +199,8 @@ Deno.serve(async (anfrage: Request) => {
   }
 
   const satzId    = bestellung.satz as string;
-  const echteZahl = bestellung.anzahl as number;   // vom Server gedeckelt
+  const echteZahl = bestellung.anzahl as number;      // vom Server gedeckelt
+  const quellen   = (bestellung.quellen ?? []) as string[];  // vom Server bestimmt
 
   /* --- 5. Text laden. Nur Seiten des Bestellers: die Eigentumsprüfung
          ist in satz_bestellen bereits erfolgt, hier zählt sie noch

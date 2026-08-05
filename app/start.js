@@ -11,15 +11,15 @@ import { h } from './text.js';
 import { $, melden } from './ui.js';
 
 const BEREICHE = {
-  unterlagen: () => import('./dokumente.js').then((m) => m.zeigeUnterlagen()),
-  saetze:     () => import('./saetze.js').then((m) => m.zeigeSaetze()),
+  ueben:      () => import('./ueben.js').then((m) => m.zeigeUeben()),
+  pruefungen: () => import('./pruefungen.js').then((m) => m.zeigePruefungen()),
   konto:      () => import('./konto.js').then((m) => m.zeigeKonto()),
 };
 
 let angemeldet = null;   // null = noch nicht entschieden
 
 export function gehe(bereich) {
-  if (!BEREICHE[bereich]) bereich = 'unterlagen';
+  if (!BEREICHE[bereich]) bereich = 'ueben';
   location.hash = bereich;
   BEREICHE[bereich]();
 }
@@ -32,7 +32,7 @@ document.addEventListener('click', (e) => {
 });
 
 window.addEventListener('hashchange', () => {
-  if (angemeldet) gehe(location.hash.slice(1) || 'unterlagen');
+  if (angemeldet) gehe(location.hash.slice(1) || 'ueben');
 });
 
 /* ---------------------------------------------------------------------
@@ -58,7 +58,7 @@ async function zeichne(ereignis) {
 
   angemeldet = true;
   document.body.classList.remove('body--tor');
-  gehe(location.hash.slice(1) || 'unterlagen');
+  gehe(location.hash.slice(1) || 'ueben');
 }
 
 /* ---------------------------------------------------------------------

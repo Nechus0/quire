@@ -347,6 +347,94 @@
 .ergebnis .von { margin-top: var(--m3) }
 
 /* ---------------------------------------------------------------------
+   Üben: eine Prüfung je Blatt, seitlich durchwischbar
+
+   Das Wischen macht der Browser mit scroll-snap, nicht JavaScript.
+   Selbstgebaute Wischgesten treffen Trägheit und Gummiband auf iOS nie
+   ganz — und sie brechen, sobald jemand mit Tastatur oder Trackpad
+   unterwegs ist.
+   --------------------------------------------------------------------- */
+
+.wischbahn {
+  display: grid; grid-auto-flow: column; grid-auto-columns: 100%;
+  overflow-x: auto; overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  /* Aus dem Blattrand ausbrechen, damit das Nachbarblatt am Rand
+     anschneidet und sichtbar wird, dass es weitergeht. */
+  margin-inline: calc(var(--rand) * -1);
+  padding-inline: var(--rand);
+  gap: var(--m4);
+  overscroll-behavior-x: contain;
+}
+.wischbahn::-webkit-scrollbar { display: none }
+.wischblatt { scroll-snap-align: center; scroll-snap-stop: always }
+
+.pkarte {
+  background: var(--bogen);
+  border-radius: var(--radius);
+  box-shadow: var(--heb-1);
+  padding: var(--m6) var(--m5) var(--m5);
+}
+.pkarte-name {
+  font-size: 30px; line-height: 1.15; letter-spacing: -.02em;
+  margin-top: var(--m2);
+}
+.pkarte-notiz { margin-top: var(--m2) }
+.pkarte-los   { margin-top: var(--m6) }
+
+/* Vier Kennzahlen, zwei mal zwei — passt ohne Scrollen aufs Telefon. */
+.kennzahlen {
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: 1px;
+  margin-top: var(--m6);
+  background: var(--falz);
+  border-radius: var(--radius-s);
+  overflow: hidden;
+}
+.kz {
+  background: var(--bogen);
+  padding: var(--m4) var(--m3);
+  display: flex; flex-direction: column; gap: 2px;
+}
+.kz-wert {
+  font-family: var(--auszeichnung);
+  font-size: 26px; font-weight: 600; letter-spacing: -.02em;
+}
+.kz-wert--text { font-size: 18px }
+.kz-marke { font-size: 12.5px; color: var(--satz) }
+
+/* Punkte statt Reiter: bei zwei bis drei Prüfungen genügt das, und es
+   nimmt dem Bildschirm keine Höhe weg. */
+.punkte {
+  display: flex; justify-content: center; gap: var(--m2);
+  margin-top: var(--m5);
+}
+.punkte .punkt {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: var(--falz);
+  padding: 0;
+  transition: background var(--zeit) var(--kurve), width var(--zeit) var(--kurve);
+}
+.punkte .punkt.an { background: var(--leinen); width: 20px; border-radius: 999px }
+/* Das Ziel ist größer als der Punkt — sieben Pixel trifft niemand. */
+.punkte .punkt::after {
+  content: ''; position: absolute;
+  inset: -14px; border-radius: 999px;
+}
+.punkte .punkt { position: relative }
+
+/* Schwerpunkt und Regler im Dialog: ohne eigenen Kartenrahmen. */
+.schwerpunkte--dialog {
+  margin-top: var(--m4);
+  border-radius: var(--radius-s); overflow: hidden;
+  border: 1px solid var(--falz);
+}
+.regler--dialog { padding: var(--m4) 0 0 }
+
+.name.warnend { color: var(--oxblut) }
+
+/* ---------------------------------------------------------------------
    Das Tor: Anmelden, Konto anlegen, Passwort
    --------------------------------------------------------------------- */
 

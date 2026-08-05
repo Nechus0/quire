@@ -6,6 +6,8 @@ Aus eigenen PDFs entstehen Prüfungsfragen im Mehrfachwahlformat — in der
 Anzahl und mit dem Schwerpunkt, den du wählst. Für das iPhone gebaut,
 läuft überall.
 
+**Anwendung: https://quire-5bu.pages.dev**
+
 ---
 
 ## Wie es aufgebaut ist
@@ -163,6 +165,13 @@ der Ausgabe.
 **Fragen-Deckelung**: aus einem Dokument mit fünf nutzbaren Seiten wurden
 200 Fragen bestellt. Geliefert wurden sechs — genau
 `round(5 × 1,2) = 6`.
+
+**Auslieferung geprüft** (5. August 2026): alle Kopfzeilen aus `_headers`
+kommen live an — Content-Security-Policy, HSTS, X-Frame-Options,
+Referrer-Policy, Permissions-Policy, COOP und CORP. Die CORS-Vorabfrage der
+Edge Function bestätigt ausschließlich `https://quire-5bu.pages.dev`; eine
+fremde Herkunft bekommt eine nicht passende Antwort und wird vom Browser
+abgewiesen. `.git` wird von Cloudflare Pages nicht ausgeliefert.
 
 **Codeaudit** nach `vibe-security`: kein Critical, kein High. Ein Medium
 (die Cache-Bedingung im Service Worker traf wegen `endsWith('')` auf jeden

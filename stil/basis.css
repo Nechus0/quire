@@ -163,8 +163,7 @@ button { cursor: pointer; background: none; border: 0; padding: 0 }
   box-shadow:
     inset 0 1px 0 0 var(--glas-saum),        /* Lichtsaum oben */
     inset 0 0 0 .5px var(--glas-rand),       /* feine Kante ringsum */
-    0 6px 22px rgba(26,26,24,.13),
-    0 1px 3px rgba(26,26,24,.08);
+    var(--heb-kapsel);
 }
 
 /* Ohne backdrop-filter (ältere Browser) wäre die Kapsel halbdurchsichtig

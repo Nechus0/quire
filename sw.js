@@ -25,6 +25,8 @@ const GERUEST = [
   './app/ueben.js',
   './app/pruefungen.js',
   './app/trainer.js',
+  './app/auftrag.js',
+  './app/push.js',
   './vendor/supabase.js',
   './symbole/icon-192.png',
   './symbole/icon-512.png',
@@ -80,4 +82,56 @@ self.addEventListener('fetch', (e) => {
       })
       .catch(() => caches.match(e.request).then((t) => t ?? caches.match('./index.html'))),
   );
+});
+
+/* =====================================================================
+   Benachrichtigungen
+
+   Der Server schickt einen kleinen JSON-Text. Was hier daraus wird, ist
+   eine Meldung mit Titel und einem Satz — und der Satz nennt bewusst
+   kein Thema und keinen Dateinamen. Eine Push-Meldung erscheint auf dem
+   gesperrten Bildschirm; wer daneben steht, muss nicht mitlesen können,
+   wofür jemand lernt.
+
+   `userVisibleOnly` beim Anmelden verpflichtet uns ohnehin dazu, jede
+   ankommende Nachricht auch anzuzeigen. Ein stiller Kanal, über den
+   sich unbemerkt etwas anstoßen ließe, existiert damit gar nicht.
+   ===================================================================== */
+
+self.addEventListener('push', (e) => {
+  let n = {};
+  try { n = e.data?.json() ?? {}; } catch { n = {}; }
+
+  const titel = String(n.titel ?? 'Quire');
+  const text  = String(n.text ?? 'Es gibt Neues.');
+
+  e.waitUntil(self.registration.showNotification(titel, {
+    body: text,
+    icon: './symbole/icon-192.png',
+    badge: './symbole/icon-192.png',
+    tag: 'quire-satz',            // eine Meldung ersetzt die vorige
+    renotify: true,
+    data: { satz: n.satz ?? null },
+  }));
+});
+
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  const ziel = new URL('./#ueben', self.location).href;
+
+  e.waitUntil((async () => {
+    const fenster = await self.clients.matchAll({
+      type: 'window', includeUncontrolled: true,
+    });
+    // Ein bereits offenes Fenster nach vorn holen, statt ein zweites zu
+    // öffnen — sonst hat man nach drei Meldungen drei Quires.
+    for (const f of fenster) {
+      if (new URL(f.url).origin === self.location.origin) {
+        await f.focus();
+        f.postMessage({ art: 'satz-fertig', satz: e.notification.data?.satz ?? null });
+        return;
+      }
+    }
+    await self.clients.openWindow(ziel);
+  })());
 });

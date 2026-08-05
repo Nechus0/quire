@@ -85,6 +85,12 @@
   --heb-1: 0 1px 2px rgba(26,26,24,.05);
   --heb-2: 0 8px 28px rgba(26,26,24,.14);
 
+  /* Der Schatten unter etwas, das über dem Inhalt schwebt: Tab-Leiste
+     und Auftragspille. Er stand zweimal fest verdrahtet im Blatt und
+     war deshalb im Dunkelmodus unsichtbar — dort trägt derselbe Wert
+     nichts, weil er aus der Papierwelt kommt. */
+  --heb-kapsel: 0 6px 22px rgba(26,26,24,.13), 0 1px 3px rgba(26,26,24,.08);
+
   /* ---------- Bewegung ---------- */
   --zeit: 180ms;
   --kurve: cubic-bezier(.32,.72,0,1);   /* iOS-artig: schnell an, weich aus */
@@ -111,6 +117,7 @@
 
     --heb-1: 0 1px 2px rgba(0,0,0,.4);
     --heb-2: 0 8px 28px rgba(0,0,0,.6);
+    --heb-kapsel: 0 6px 22px rgba(0,0,0,.5), 0 1px 3px rgba(0,0,0,.35);
 
     --glas:      color-mix(in srgb, var(--bogen) 58%, transparent);
     --glas-saum: rgba(255,255,255,.14);

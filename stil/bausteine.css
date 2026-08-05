@@ -380,8 +380,8 @@
   font-size: 30px; line-height: 1.15; letter-spacing: -.02em;
   margin-top: var(--m2);
 }
-.pkarte-notiz { margin-top: var(--m2) }
-.pkarte-los   { margin-top: var(--m6) }
+.pkarte-los      { margin-top: var(--m6) }
+.pkarte-fussnote { margin-top: var(--m2); text-align: center }
 
 /* Vier Kennzahlen, zwei mal zwei — passt ohne Scrollen aufs Telefon. */
 .kennzahlen {
@@ -568,3 +568,186 @@ dialog.blattdialog > p { max-width: none }
   transition: opacity var(--zeit) var(--kurve);
 }
 .meldung.sichtbar { opacity: 1 }
+
+/* =====================================================================
+   Der laufende Auftrag
+
+   Eine Pille über der Tab-Leiste. Sie schwebt in derselben Glasoptik
+   wie die Leiste darunter, damit klar ist: das gehört zur App, nicht
+   zum Inhalt der Seite. Sie ist bewusst schmal — sie meldet, sie
+   verlangt nichts, und sie darf nie den Weg zu einem Knopf versperren.
+   ===================================================================== */
+
+.auftragspille {
+  position: fixed;
+  z-index: 55;
+  left: 50%;
+  translate: -50% 0;
+  bottom: calc(var(--tableiste) + var(--m2));
+
+  display: flex;
+  align-items: center;
+  gap: var(--m2);
+
+  max-width: min(92vw, 26rem);
+  padding: var(--m2) var(--m4) var(--m2) var(--m3);
+  border-radius: 999px;
+
+  background: var(--glas);
+  backdrop-filter: saturate(200%) blur(28px);
+  -webkit-backdrop-filter: saturate(200%) blur(28px);
+  box-shadow:
+    inset 0 1px 0 0 var(--glas-saum),
+    inset 0 0 0 .5px var(--glas-rand),
+    var(--heb-kapsel);
+
+  font-size: var(--gr-klein);
+  line-height: var(--zl-klein);
+  color: var(--tinte);
+
+  /* Erst unsichtbar und ein Stück tiefer: das Auftauchen soll aussehen
+     wie etwas, das hochgeschoben wird, nicht wie ein Blitz. */
+  opacity: 0;
+  translate: -50% var(--m2);
+  transition: opacity var(--zeit) var(--kurve), translate var(--zeit) var(--kurve);
+  pointer-events: none;
+}
+
+.auftragspille.sichtbar { opacity: 1; translate: -50% 0 }
+
+.auftragstext { white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.auftragszahl { color: var(--satz-2); white-space: nowrap }
+
+/* Der Kreis dreht sich, weil eine Zahl allein nicht sagt, ob noch etwas
+   passiert. Wer Bewegung abbestellt hat, bekommt einen ruhenden Punkt —
+   die Auskunft steht ohnehin daneben. */
+.auftragskreis {
+  flex: none;
+  width: var(--m4); height: var(--m4);
+  border-radius: 50%;
+  border: 2px solid color-mix(in oklab, var(--leinen) 22%, transparent);
+  border-top-color: var(--leinen);
+  animation: dreht 900ms linear infinite;
+}
+
+@keyframes dreht { to { rotate: 360deg } }
+
+@media (prefers-reduced-motion: reduce) {
+  .auftragspille { transition: none }
+  .auftragskreis { animation: none; border-color: var(--leinen) }
+}
+
+/* =====================================================================
+   Fortschritt in einer Listenzeile
+   ===================================================================== */
+
+.balken {
+  display: block;
+  margin-top: var(--m2);
+  margin-bottom: var(--m1);
+  height: var(--m1);
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--satz-2) 20%, transparent);
+  overflow: hidden;
+}
+
+.balken-fuellung {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--leinen);
+  transition: width 400ms var(--kurve);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .balken-fuellung { transition: none }
+}
+
+/* Ein Textknopf, der etwas entfernt, muss aussehen wie einer, der etwas
+   entfernt. `.knopf--text` setzt die Markenfarbe; `.warnend` muss danach
+   kommen, sonst gewinnt die Reihenfolge und nicht die Bedeutung. */
+.knopf--text.warnend { color: var(--oxblut) }
+
+/* =====================================================================
+   Aufklapper für lange Listen
+
+   Zehn gleich aussehende Zeilen sind kein Überblick, sondern eine
+   Strecke. Die ersten vier bleiben stehen, der Rest liegt hinter einem
+   <details> — Zustand, Tastatur und Vorleseprogramm bringt der Browser
+   selbst mit, und es steht kein Ereignis in einem Attribut.
+
+   Die beiden Listenhälften sollen wie eine wirken: die obere verliert
+   unten ihre Rundung, die untere oben.
+   ===================================================================== */
+
+.liste--offen { border-bottom-left-radius: 0; border-bottom-right-radius: 0 }
+.liste--rest  { border-top-left-radius: 0; border-top-right-radius: 0; margin-top: 0 }
+.liste--offen + .mehr .liste--rest { border-top: 1px solid var(--falz) }
+
+.mehr { margin: 0 }
+
+.mehr > summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--m2);
+
+  min-height: 44px;
+  padding: 0 var(--m4);
+  border-radius: 0 0 var(--radius) var(--radius);
+
+  background: var(--bogen);
+  border-top: 1px solid var(--falz);
+  box-shadow: var(--heb-1);
+
+  font-size: var(--gr-klein);
+  font-weight: 500;
+  color: var(--leinen);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.mehr > summary::-webkit-details-marker { display: none }
+
+/* Der Pfeil dreht sich statt seinen Text zu wechseln — die Bewegung
+   sagt „hier klappt etwas auf" schneller als jedes Wort. */
+.mehr > summary::after {
+  content: '';
+  width: 7px; height: 7px;
+  border-right: 1.7px solid currentColor;
+  border-bottom: 1.7px solid currentColor;
+  rotate: 45deg;
+  translate: 0 -2px;
+  transition: rotate var(--zeit) var(--kurve), translate var(--zeit) var(--kurve);
+}
+.mehr[open] > summary::after { rotate: 225deg; translate: 0 2px }
+
+.mehr[open] > summary { border-radius: 0 }
+.mehr[open] > summary .mehr-auf,
+.mehr:not([open]) > summary .mehr-zu { display: none }
+
+.mehr[open] .liste--rest { border-radius: 0 0 var(--radius) var(--radius) }
+
+@media (prefers-reduced-motion: reduce) {
+  .mehr > summary::after { transition: none }
+}
+
+/* =====================================================================
+   Zeilen auf sehr schmalen Geräten
+
+   Eine Zeile aus Text und einem Knopf daneben hat auf einem iPhone SE
+   nicht genug Platz: der Text wird auf vier Zeilen gequetscht und der
+   Knopf steht verloren daneben. Unter 22,5 rem kommt der Knopf deshalb
+   nach unten und nimmt die ganze Breite — dort ist er auch leichter zu
+   treffen.
+   ===================================================================== */
+
+@media (max-width: 22.5rem) {
+  .zeile:has(> .knopf--text) {
+    flex-wrap: wrap;
+    row-gap: var(--m2);
+    padding-bottom: var(--m3);
+  }
+  .zeile:has(> .knopf--text) > .inhalt { flex: 1 1 100% }
+  .zeile > .knopf--text { flex: 1 1 100%; justify-content: flex-start; padding-left: 0 }
+}

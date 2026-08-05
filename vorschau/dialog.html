@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dialog</title>
+<link rel="stylesheet" href="../stil/marken.css">
+<link rel="stylesheet" href="../stil/basis.css">
+<link rel="stylesheet" href="../stil/bausteine.css">
+</head>
+<body>
+<div class="seite"><div class="blatt"><div class="titelfeld"><h1>Sätze</h1><p class="beisatz neben">3 Sätze</p></div>
+<div class="gruppe"><div class="liste">
+  <button class="zeile"><span class="inhalt"><span class="name">Detailwissen</span><span class="unter klein leise">40 Fragen · gestern</span></span></button>
+  <button class="zeile"><span class="inhalt"><span class="name">Zusammenhänge</span><span class="unter klein leise">18 Fragen · vor 3 Tagen</span></span></button>
+  <button class="zeile"><span class="inhalt"><span class="name">Gemischt</span><span class="unter klein leise">25 Fragen · vor 6 Tagen</span></span></button>
+</div></div></div></div>
+<dialog class="blattdialog" id="d">
+  <h3>Durchgang verlassen?</h3>
+  <p class="neben abstand-oben">13 von 26 Fragen sind beantwortet. Sie werden nicht gespeichert.</p>
+  <div class="dialogfuss">
+    <button class="knopf knopf--still">Abbrechen</button>
+    <button class="knopf knopf--still knopf--warnend">Verlassen</button>
+  </div>
+</dialog>
+<script>document.getElementById("d").showModal()</script>
+</body>
+</html>

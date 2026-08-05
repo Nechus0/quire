@@ -89,8 +89,8 @@ export const fokusname = (f) => ({
 
 /* Eine Vorschau in der Sprache der Sache, nicht in Systemvokabular. */
 export const standtext = (s) => ({
-  wartet:      'wartet',
-  laeuft:      'wird erzeugt …',
+  wartet:      'In der Warteschlange',
+  laeuft:      'Wird erstellt',
   fertig:      '',
-  gescheitert: 'nicht zustande gekommen',
+  gescheitert: 'Nicht zustande gekommen',
 }[s] ?? '');

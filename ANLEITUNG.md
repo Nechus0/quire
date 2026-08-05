@@ -1,13 +1,11 @@
-# Quire · Einrichtung
+# Quire · Was noch zu tun ist
 
-**Die App ist online: https://quire-5bu.pages.dev**
-
-Alle Schritte unten sind am 5. August 2026 erledigt worden. Das Dokument
-bleibt als Nachweis, was wo eingestellt ist.
+Alles Gebaute steht. Es fehlen drei Handgriffe, die nur du machen kannst,
+weil sie deine Konten betreffen.
 
 ---
 
-## 1. Auf GitHub hochladen — erledigt
+## 1. Auf GitHub hochladen
 
 Das leere private Repo `Nechus0/quire` gibt es schon. Im entpackten Ordner:
 
@@ -28,7 +26,7 @@ git push -u origin main
 
 ---
 
-## 2. Cloudflare Pages verbinden — erledigt
+## 2. Cloudflare Pages verbinden
 
 1. `dash.cloudflare.com` → **Workers & Pages** → *Create* → **Pages** →
    *Connect to Git* → Repo `quire` wählen.
@@ -48,7 +46,7 @@ Kommen dort zwei Zeilen, greift die Content-Security-Policy.
 
 ---
 
-## 3. Die Adresse in Supabase eintragen — erledigt
+## 3. Die Adresse in Supabase eintragen — sonst läuft nichts
 
 **Das ist der Schritt, der dich sonst eine halbe Stunde Fehlersuche kostet.**
 Die Edge Function lässt Anfragen nur von einer Adresse zu, die sie kennt.
@@ -78,14 +76,10 @@ Sonst führen die Links aus den Bestätigungs- und Passwort-E-Mails ins Leere.
 
 ## 4. Empfohlen, bevor jemand anderes die App benutzt
 
-**Passwortschutz gegen Datenlecks — geht auf dem Free Tier nicht.**
-„Prevent use of leaked passwords" (Abgleich gegen HaveIBeenPwned) ist bei
-Supabase ausdrücklich **Pro-Plan und höher**. Auf dem Free Tier steht der
-Schalter da, lässt sich aber nicht setzen. Was stattdessen aktiv ist: die
-Mindestlänge steht auf **10 Zeichen** (Vorgabe war 6), und die App weist
-kürzere Passwörter schon im Browser ab. Die Übersetzung der
-Leak-Fehlermeldung steckt bereits in `app/api.js` — sie greift automatisch,
-sobald du auf Pro gehst.
+**Passwortschutz einschalten.** *Authentication → Providers → Email* →
+„Prevent use of leaked passwords" aktivieren. Supabase gleicht dann gegen
+bekannte Datenlecks ab. Die App erwartet das bereits und übersetzt die
+Fehlermeldung.
 
 **Gemini auf den Paid Tier stellen.** Googles Bedingungen zum Free Tier
 sagen wörtlich *„Do not submit sensitive, confidential, or personal

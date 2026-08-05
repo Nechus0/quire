@@ -36,8 +36,15 @@ export async function starteDurchgang(satzId, nurFragen = null) {
   document.body.classList.remove('body--tor');
   bloss(h`<div class="blatt">${laedt('Fragen werden geladen …')}</div>`);
 
+  /* Die Titel der Unterlagen werden nur gebraucht, um bei der Belegstelle
+     „Skript Band 3, Seite 88" statt einer Kennung zu zeigen. Sie kommen
+     aus der Prüfung, zu der dieser Satz gehört — `unterlagen.liste()`
+     gab es einmal und war eine Liste über alle Prüfungen hinweg. */
+  const { data: satz } = await saetze.einer(satzId);
+
   const [{ data: fragenListe, error }, { data: dok }] = await Promise.all([
-    saetze.fragen(satzId), unterlagen.liste(),
+    saetze.fragen(satzId),
+    satz?.pruefung ? unterlagen.zuPruefung(satz.pruefung) : Promise.resolve({ data: [] }),
   ]);
 
   if (error || !fragenListe?.length) {

@@ -162,11 +162,11 @@ export function zeigeNeuesPasswort() {
    Die Kontoseite
    --------------------------------------------------------------------- */
 
-const TARIFNAME = { basic: 'Basic', premium: 'Premium' };
-const GRENZEN = {
-  basic:   { dokumente: 1,  seiten: 50,  fragen: 30,  saetze: 3  },
-  premium: { dokumente: 20, seiten: 200, fragen: 200, saetze: 20 },
-};
+/* Die Zahlen kommen aus public.tarifgrenzen(). Hier steht nur, wie die
+   Tarife heißen — eine zweite Zahlenliste im Browser hätte irgendwann
+   andere Werte als die Datenbank, und dann stimmt entweder die Anzeige
+   nicht oder die Sperre. */
+const TARIFNAME = { frei: 'Frei', lernen: 'Lernen', examen: 'Examen' };
 
 export async function zeigeKonto() {
   document.body.classList.remove('body--tor');
@@ -174,11 +174,14 @@ export async function zeigeKonto() {
 
   const nutzer = await konto.jetzt();
   const { data: p } = await konto.profil();
-  const tarif = p?.tarif ?? 'basic';
-  const g = GRENZEN[tarif];
+  const tarif = p?.tarif ?? 'frei';
+  const [{ data: g }, { data: imMonat }] = await Promise.all([
+    konto.grenzen(tarif), konto.monat(),
+  ]);
   const heute = p?.stand_tag === new Date().toISOString().slice(0, 10);
-  const saetzeHeute = heute ? (p?.saetze_heute ?? 0) : 0;
   const fragenHeute = heute ? (p?.fragen_heute ?? 0) : 0;
+  const saetzeMonat = imMonat ?? 0;
+  const rest = Math.max(0, (g?.max_saetze_monat ?? 6) - saetzeMonat);
 
   $('#konto-inhalt').innerHTML = h`
     <div class="gruppe">
@@ -196,18 +199,37 @@ export async function zeigeKonto() {
       <div class="liste">
         <div class="zeile">
           <span class="inhalt"><span class="name">${TARIFNAME[tarif]}</span>
-          <span class="unter klein leise">${zahl(g.dokumente)} ${g.dokumente === 1 ? 'Dokument' : 'Dokumente'} · bis ${zahl(g.seiten)} Seiten je Dokument · bis ${zahl(g.fragen)} Fragen je Satz</span></span>
+          <span class="unter klein leise">${
+            g?.max_dokumente === 1 ? 'Eine Unterlage' : `${zahl(g?.max_dokumente)} Unterlagen`} ·
+            bis ${zahl(g?.max_seiten)} Seiten je Unterlage · bis ${zahl(g?.max_fragen)} Fragen je Satz</span></span>
         </div>
         <div class="zeile">
-          <span class="inhalt"><span class="name">Heute erzeugt</span>
-          <span class="unter klein leise">${zahl(fragenHeute)} Fragen</span></span>
-          <span class="rechts zahl klein">${saetzeHeute}/${g.saetze} Sätze</span>
+          <span class="inhalt"><span class="name">Diesen Monat</span>
+          <span class="unter klein leise">${
+            rest === 0 ? 'Kontingent aufgebraucht. Am Monatsersten geht es weiter.'
+            : rest === 1 ? 'Noch ein Fragensatz frei'
+            : `Noch ${zahl(rest)} Fragensätze frei`}${
+            fragenHeute ? ` · heute ${zahl(fragenHeute)} Fragen` : ''}</span></span>
+          <span class="rechts klein"><span class="zahl">${saetzeMonat}/${g?.max_saetze_monat}</span></span>
         </div>
       </div>
       <p class="fussnote klein leiser">
-        Zusätzlich sind höchstens fünf Sätze in der Stunde möglich. Die Grenzen
-        stehen in der Datenbank, nicht in dieser App — sie lassen sich von hier
-        aus nicht verschieben.
+        Zusätzlich sind höchstens fünf Fragensätze in der Stunde möglich. Die
+        Grenzen stehen in der Datenbank, nicht in dieser App — sie lassen sich
+        von hier aus nicht verschieben.
+      </p>
+    </div>
+
+    <div class="gruppe">
+      <p class="rubrik">Benachrichtigungen</p>
+      <div class="liste" id="konto-push">
+        <div class="zeile"><span class="inhalt">
+          <span class="unter neben">Wird geprüft …</span></span></div>
+      </div>
+      <p class="fussnote klein leiser">
+        Ein Fragensatz entsteht auf dem Server. Mit Benachrichtigungen erfährst
+        du davon auch dann, wenn Quire gerade zu ist. Im Text steht nur, dass
+        etwas fertig ist — nie, worum es ging.
       </p>
     </div>
 
@@ -223,7 +245,75 @@ export async function zeigeKonto() {
         keinen Ausfuhrknopf — nichts verlässt die App als Datei.
       </p>
     </div>`;
+
+  pushZeile();
 }
+
+/* ---------------------------------------------------------------------
+   Benachrichtigungen
+
+   Der Zustand wird nicht geraten, sondern beim Browser erfragt. Und die
+   Frage nach der Erlaubnis kommt erst auf einen Klick — ein Fenster,
+   das ungefragt aufgeht, wird weggewischt, und danach ist die Tür zu.
+   --------------------------------------------------------------------- */
+
+async function pushZeile() {
+  const ziel = $('#konto-push');
+  if (!ziel) return;
+
+  const push = await import('./push.js');
+  const l = push.lage();
+
+  if (!l.moeglich) {
+    ziel.innerHTML = h`
+      <div class="zeile"><span class="inhalt">
+        <span class="name leiser">Nicht möglich</span>
+        <span class="unter klein leise">${l.grund}</span>
+      </span></div>`;
+    return;
+  }
+
+  if (await push.angemeldet()) {
+    ziel.innerHTML = h`
+      <div class="zeile">
+        <span class="inhalt"><span class="name">Eingeschaltet</span>
+        <span class="unter klein leise">Dieses Gerät wird benachrichtigt.</span></span>
+        <button class="knopf knopf--text" data-tun="push-aus">Ausschalten</button>
+      </div>`;
+    return;
+  }
+
+  ziel.innerHTML = h`
+    <div class="zeile">
+      <span class="inhalt"><span class="name">Ausgeschaltet</span>
+      <span class="unter klein leise">${
+        l.erlaubnis === 'denied'
+          ? 'Der Browser hat Benachrichtigungen für Quire gesperrt. Das lässt sich nur in seinen Einstellungen ändern.'
+          : 'Du erfährst erst beim nächsten Öffnen, dass ein Satz fertig ist.'}</span></span>
+      ${l.erlaubnis === 'denied' ? roh('')
+        : h`<button class="knopf knopf--text" data-tun="push-an">Einschalten</button>`}
+    </div>`;
+}
+
+aufTun('push-an', async (knopf) => {
+  knopf.disabled = true;
+  try {
+    const push = await import('./push.js');
+    await push.anmelden();
+    melden('Benachrichtigungen sind an.');
+  } catch (x) {
+    melden(x?.message ?? 'Das hat nicht geklappt.');
+  }
+  pushZeile();
+});
+
+aufTun('push-aus', async (knopf) => {
+  knopf.disabled = true;
+  const push = await import('./push.js');
+  await push.abmelden().catch(() => {});
+  melden('Benachrichtigungen sind aus.');
+  pushZeile();
+});
 
 aufTun('konto-abmelden', async () => {
   if (!await fragen('Abmelden?', 'Deine Unterlagen und Sätze bleiben erhalten.', 'Abmelden')) return;

@@ -59,6 +59,12 @@ async function zeichne(ereignis) {
   angemeldet = true;
   document.body.classList.remove('body--tor');
   gehe(location.hash.slice(1) || 'ueben');
+
+  /* Nach jedem Start nachsehen, ob noch ein Auftrag läuft. Wer die App
+     schließt, während ein Satz entsteht, soll ihn beim Wiederkommen
+     vorfinden — und nicht ratlos vor einer leeren Liste stehen. */
+  const { beobachten } = await import('./auftrag.js');
+  beobachten();
 }
 
 /* ---------------------------------------------------------------------
@@ -87,6 +93,14 @@ async function starten() {
 
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
     navigator.serviceWorker.register('sw.js').catch(() => {});
+
+    /* Wer auf eine Benachrichtigung tippt, landet in einem Fenster, das
+       vielleicht seit Stunden offen liegt und einen alten Stand zeigt.
+       Der Service Worker sagt Bescheid, dieses Fenster frischt auf. */
+    navigator.serviceWorker.addEventListener('message', (e) => {
+      if (e.data?.art !== 'satz-fertig') return;
+      gehe(location.hash.slice(1) || 'ueben');
+    });
   }
 }
 

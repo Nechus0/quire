@@ -75,6 +75,14 @@ export const konto = {
       .select('anzeigename, tarif, saetze_heute, fragen_heute, stand_tag')
       .single(),
 
+  /* Die Grenzen kommen aus der Datenbank, nicht aus einer Kopie im
+     Browser. Eine zweite Liste hätte irgendwann andere Zahlen als die
+     erste, und dann stimmt entweder die Anzeige nicht oder die Sperre. */
+  grenzen: (tarif) => sb.rpc('tarifgrenzen', { t: tarif }).single(),
+
+  /* Wie viele Fragensätze in diesem Monat schon entstanden sind. */
+  monat: () => sb.rpc('mein_monat'),
+
   namenSetzen: async (name) => {
     const { data: { user } } = await sb.auth.getUser();
     if (!user) throw new Error('Nicht angemeldet.');
@@ -89,14 +97,14 @@ export const konto = {
 export const pruefungen = {
   liste: () =>
     sb.from('pruefung')
-      .select('id, name, notiz, erstellt_am')
+      .select('id, name, erstellt_am')
       .order('erstellt_am', { ascending: true }),
 
-  anlegen: (name, notiz) =>
-    sb.from('pruefung').insert({ name, notiz: notiz || null }).select('id, name, notiz').single(),
+  anlegen: (name) =>
+    sb.from('pruefung').insert({ name }).select('id, name').single(),
 
-  umbenennen: (id, name, notiz) =>
-    sb.from('pruefung').update({ name, notiz: notiz || null }).eq('id', id),
+  umbenennen: (id, name) =>
+    sb.from('pruefung').update({ name }).eq('id', id),
 
   loeschen: (id) => sb.from('pruefung').delete().eq('id', id),
 
@@ -139,9 +147,33 @@ export const unterlagen = {
 export const saetze = {
   zuPruefung: (pruefung) =>
     sb.from('satz')
-      .select('id, fokus, anzahl, stand, fehlertext, erstellt_am, fertig_am')
+      .select('id, titel, fokus, anzahl, geliefert, stand, fortschritt, fehlertext, erstellt_am, fertig_am')
       .eq('pruefung', pruefung)
       .order('erstellt_am', { ascending: false }),
+
+  /* Fertige Sätze einer Prüfung — das, woraus „Jetzt üben" wählt. */
+  bereit: (pruefung) =>
+    sb.from('satz')
+      .select('id, titel, fokus, geliefert, erstellt_am')
+      .eq('pruefung', pruefung)
+      .eq('stand', 'fertig')
+      .order('erstellt_am', { ascending: false }),
+
+  /* Alles, was gerade entsteht — über alle Prüfungen hinweg. Der
+     Beobachter fragt danach; deshalb ist es eine eigene, schmale
+     Abfrage und nicht ein Filter auf einer großen Liste. */
+  offene: () =>
+    sb.from('satz')
+      .select('id, titel, pruefung, stand, fortschritt, geliefert, fehlertext')
+      .in('stand', ['wartet', 'laeuft'])
+      .order('erstellt_am', { ascending: false }),
+
+  einer: (id) =>
+    sb.from('satz')
+      .select('id, titel, pruefung, stand, fortschritt, geliefert, fehlertext')
+      .eq('id', id).single(),
+
+  loeschen: (id) => sb.from('satz').delete().eq('id', id),
 
   fragen: (satz) =>
     sb.from('frage')
@@ -155,7 +187,11 @@ export const saetze = {
 
   /* Bestellen. Der Wunschwert ist ein Vorschlag; die Edge Function
      rechnet die Grenze neu und deckelt. Welche Dokumente verwendet
-     werden, entscheidet ausschließlich der Server: alle der Prüfung. */
+     werden, entscheidet ausschließlich der Server: alle der Prüfung.
+
+     Die Antwort kommt nach Bruchteilen einer Sekunde und heißt nur
+     „angenommen". Ob und wann Fragen entstehen, sagt danach der Stand
+     des Satzes — nicht diese Zusage. */
   bestellen: async (pruefung, fokus, anzahl) => {
     const { data: sitzung } = await sb.auth.getSession();
     const jwt = sitzung?.session?.access_token;
@@ -172,9 +208,40 @@ export const saetze = {
     });
 
     const ergebnis = await antwort.json().catch(() => ({}));
-    if (!antwort.ok) throw new Error(ergebnis?.fehler ?? 'Der Durchgang konnte nicht vorbereitet werden.');
+    if (!antwort.ok) throw new Error(ergebnis?.fehler ?? 'Der Fragensatz konnte nicht bestellt werden.');
     return ergebnis;
   },
+};
+
+/* ---------------------------------------------------------------------
+   Geräte für Benachrichtigungen
+
+   Endpunkt und Schlüssel beschreiben genau einen Browser auf genau
+   einem Gerät. Sie liegen unter dem Zeilenschutz wie alles andere; kein
+   fremdes Konto kann sie lesen und damit auch niemand fremde Meldungen
+   auslösen.
+   --------------------------------------------------------------------- */
+
+export const geraete = {
+  liste: () =>
+    sb.from('pushgeraet').select('id, bezeichnung, erstellt_am, zuletzt_ok')
+      .order('erstellt_am', { ascending: false }),
+
+  /* Erst löschen, dann anlegen — nicht upsert. Ein Upsert bräuchte ein
+     UPDATE-Recht auf der Tabelle, und ein Gerät soll man neu anmelden
+     können, aber nicht überschreiben: sonst ließe sich ein fremder
+     Endpunkt an einen bestehenden Eintrag heften. */
+  anmelden: async (abo, bezeichnung) => {
+    await sb.from('pushgeraet').delete().eq('endpunkt', abo.endpoint);
+    return sb.from('pushgeraet').insert({
+      endpunkt: abo.endpoint,
+      p256dh:   abo.keys.p256dh,
+      geheim:   abo.keys.auth,
+      bezeichnung,
+    }).select('id').single();
+  },
+
+  abmelden: (endpunkt) => sb.from('pushgeraet').delete().eq('endpunkt', endpunkt),
 };
 
 export const durchgaenge = {

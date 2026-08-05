@@ -1,0 +1,17 @@
+{
+  "name": "Quire",
+  "short_name": "Quire",
+  "description": "Lade deine Unterlagen hoch und lass dich daraus abfragen.",
+  "lang": "de",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#efefec",
+  "theme_color": "#efefec",
+  "icons": [
+    { "src": "symbole/icon-192.png",      "sizes": "192x192", "type": "image/png" },
+    { "src": "symbole/icon-512.png",      "sizes": "512x512", "type": "image/png" },
+    { "src": "symbole/icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

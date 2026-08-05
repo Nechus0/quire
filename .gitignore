@@ -1,0 +1,37 @@
+# =====================================================================
+# Quire
+#
+# Diese Datei stand VOR dem ersten Commit. Ein Geheimnis, das einmal in
+# der Git-Historie liegt, gilt als verbrannt — es zu löschen entfernt es
+# nicht aus der Historie, es muss neu erzeugt werden.
+# =====================================================================
+
+# Geheimnisse. Nie, unter keinen Umständen.
+.env
+.env.*
+!.env.beispiel
+*.pem
+*.key
+supabase/.temp/
+supabase/functions/**/.env
+
+# Persönliche Daten aus Ausfuhren
+quire-daten-*.json
+quire-antworten-*.csv
+
+# Werkzeuge
+node_modules/
+package-lock.json
+.wrangler/
+dist/
+
+# Bildschirmfotos und Zwischenstände, aber nicht die App-Symbole
+*.png
+!symbole/icon-*.png
+!apple-touch-icon.png
+*.bak
+*.tmp
+
+# Betriebssystem
+.DS_Store
+Thumbs.db

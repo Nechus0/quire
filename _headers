@@ -1,0 +1,31 @@
+# =====================================================================
+# Quire · HTTP-Kopfzeilen für Cloudflare Pages
+#
+# Das ist der Grund, warum die App nicht auf GitHub Pages liegt: dort
+# lassen sich diese Zeilen nicht setzen, und ohne Content-Security-Policy
+# steht eine App mit fremden PDFs und Modellausgaben im DOM offen.
+#
+# Die Richtlinie hat eine Folge, die den ganzen Aufbau erklärt: kein
+# <style> im HTML, kein style="…", kein onclick="…". Deshalb liegt das
+# CSS in eigenen Dateien und alle Ereignisse hängen an addEventListener.
+# =====================================================================
+
+/*
+  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://naqqlhxizefmegwvdlop.supabase.co wss://naqqlhxizefmegwvdlop.supabase.co; worker-src 'self' blob:; manifest-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; object-src 'none'
+  Strict-Transport-Security: max-age=31536000; includeSubDomains; preload
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Resource-Policy: same-origin
+
+# Die mitgelieferten Bibliotheken ändern sich nur mit einem Commit.
+/vendor/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/stil/*
+  Cache-Control: public, max-age=3600
+
+/app/*
+  Cache-Control: public, max-age=3600

@@ -109,9 +109,9 @@ button { cursor: pointer; background: none; border: 0; padding: 0 }
   height: var(--kopfleiste);
   display: grid; grid-template-columns: 1fr auto 1fr;
   align-items: center; gap: var(--m3);
-  background: color-mix(in srgb, var(--lage) 82%, transparent);
-  -webkit-backdrop-filter: saturate(180%) blur(20px);
-  backdrop-filter: saturate(180%) blur(20px);
+  background: color-mix(in srgb, var(--lage) 72%, transparent);
+  -webkit-backdrop-filter: saturate(200%) blur(24px);
+  backdrop-filter: saturate(200%) blur(24px);
   border-bottom: 1px solid transparent;
   transition: border-color var(--zeit) var(--kurve);
 }
@@ -129,28 +129,76 @@ button { cursor: pointer; background: none; border: 0; padding: 0 }
 .kopfleiste.abgesetzt { border-bottom-color: var(--falz) }
 .kopfleiste.abgesetzt .mitschrift { opacity: 1; transform: none }
 
-/* ---------- Tab-Leiste ---------- */
+/* ---------- Tab-Leiste ----------
+
+   Schwebende Glaskapsel statt angeklebter Leiste. Der Inhalt läuft
+   sichtbar darunter durch — das ist der ganze Witz an dieser Bauform:
+   man sieht, dass die Seite weitergeht.
+
+   Drei Dinge machen aus einer trüben Fläche Glas:
+     1. backdrop-filter mit Sättigung, nicht nur Unschärfe. Ohne die
+        Sättigung wirkt alles dahinter ausgewaschen und grau.
+     2. Ein heller Saum an der Oberkante (inset box-shadow), der die
+        Lichtbrechung an der Kante andeutet.
+     3. Ein weicher, tiefer Schatten, damit die Kapsel wirklich über der
+        Seite liegt und nicht darin.
+   -------------------------------------------------------------------- */
 
 .tableiste {
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 50;
-  height: var(--tableiste);
-  padding-bottom: env(safe-area-inset-bottom);
-  display: grid; grid-auto-flow: column; grid-auto-columns: 1fr;
-  background: color-mix(in srgb, var(--bogen) 88%, transparent);
-  -webkit-backdrop-filter: saturate(180%) blur(20px);
-  backdrop-filter: saturate(180%) blur(20px);
-  border-top: 1px solid var(--falz);
+  position: fixed; z-index: 50;
+  left: 50%; translate: -50% 0;
+  bottom: calc(var(--kapsel-abstand) + env(safe-area-inset-bottom));
+  width: max-content;
+  max-width: calc(100vw - var(--m8));
+  height: var(--kapsel-hoehe);
+  padding: 5px;
+
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(76px, 1fr);
+  gap: 2px;
+
+  border-radius: 999px;
+  background: var(--glas);
+  -webkit-backdrop-filter: saturate(200%) blur(28px);
+  backdrop-filter: saturate(200%) blur(28px);
+  box-shadow:
+    inset 0 1px 0 0 var(--glas-saum),        /* Lichtsaum oben */
+    inset 0 0 0 .5px var(--glas-rand),       /* feine Kante ringsum */
+    0 6px 22px rgba(26,26,24,.13),
+    0 1px 3px rgba(26,26,24,.08);
 }
+
+/* Ohne backdrop-filter (ältere Browser) wäre die Kapsel halbdurchsichtig
+   und der Text darunter läse sich mit. Dann lieber deckend. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .tableiste { background: var(--bogen) }
+}
+
 .tableiste button {
   display: flex; flex-direction: column; align-items: center;
-  justify-content: center; gap: 3px;
+  justify-content: center; gap: 2px;
+  padding: 0 var(--m3);
   font-size: 10.5px; letter-spacing: .01em;
-  color: var(--satz-2);
-  min-height: 44px;
-  transition: color var(--zeit) var(--kurve);
+  color: var(--satz);
+  border-radius: 999px;
+  transition: color var(--zeit) var(--kurve), background var(--zeit) var(--kurve);
 }
-.tableiste button svg { width: 24px; height: 24px; display: block }
-.tableiste button[aria-current="page"] { color: var(--leinen); font-weight: 600 }
+.tableiste button svg { width: 22px; height: 22px; display: block }
+
+/* Der aktive Bereich bekommt eine eigene Linse in der Kapsel. */
+.tableiste button[aria-current="page"] {
+  color: var(--leinen);
+  font-weight: 600;
+  background: color-mix(in srgb, var(--leinen) 13%, transparent);
+}
+@media (prefers-color-scheme: dark) {
+  .tableiste button[aria-current="page"] {
+    background: color-mix(in srgb, var(--leinen) 20%, transparent);
+  }
+}
+@media (hover: hover) {
+  .tableiste button:not([aria-current="page"]):hover { color: var(--tinte) }
+}
+.tableiste button:active { scale: .95 }
 
 /* ---------- Bewegung nur, wenn erwünscht ---------- */
 

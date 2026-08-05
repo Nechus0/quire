@@ -298,9 +298,9 @@
   min-height: 52px;
   padding-top: max(var(--m2), env(safe-area-inset-top));
   padding-bottom: var(--m2);
-  background: color-mix(in srgb, var(--lage) 82%, transparent);
-  -webkit-backdrop-filter: saturate(180%) blur(20px);
-  backdrop-filter: saturate(180%) blur(20px);
+  background: color-mix(in srgb, var(--lage) 72%, transparent);
+  -webkit-backdrop-filter: saturate(200%) blur(24px);
+  backdrop-filter: saturate(200%) blur(24px);
 }
 .laufkopf-schliessen { flex: none; color: var(--satz); min-width: 30px }
 .laufkopf-mitte { flex: 1; min-width: 0 }
@@ -317,10 +317,21 @@
   position: sticky; bottom: 0;
   width: 100%;
   margin-top: auto;
-  padding-top: var(--m4);
+  padding-top: var(--m5);
   padding-bottom: max(var(--m4), env(safe-area-inset-bottom));
-  background: linear-gradient(to top, var(--lage) 62%, transparent);
+  /* Weicher Verlauf statt harter Kante: darunter scrollt Text durch. */
+  background: linear-gradient(to top, var(--lage) 58%, color-mix(in srgb, var(--lage) 0%, transparent));
 }
+
+/* Zurück schmal, Weiter breit — der Rückweg ist die Ausnahme, nicht der
+   gleichwertige Zwilling. */
+.laufuss-reihe { display: flex; gap: var(--m2) }
+.laufuss-zurueck {
+  flex: none; width: 52px; padding: 0;
+  color: var(--satz);
+}
+.laufuss-zurueck[disabled] { opacity: .3 }
+.laufuss-weiter { flex: 1 }
 
 /* ---------------------------------------------------------------------
    Auswertung
@@ -399,13 +410,44 @@
    --------------------------------------------------------------------- */
 
 dialog.blattdialog {
-  width: min(30rem, calc(100vw - var(--m8)));
-  padding: var(--m6);
-  border: 0; border-radius: var(--radius);
+  width: min(26rem, calc(100vw - var(--m6)));
+  margin: auto;                     /* mittig, auch in Safari */
+  padding: var(--m6) var(--m6) var(--m5);
+  border: 0; border-radius: 16px;
   background: var(--bogen); color: var(--tinte);
   box-shadow: var(--heb-2);
 }
-dialog.blattdialog::backdrop { background: rgba(26,26,24,.4) }
+dialog.blattdialog::backdrop {
+  background: rgba(26,26,24,.32);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+}
+dialog.blattdialog h3 { font-size: var(--gr-abschn) }
+dialog.blattdialog > p { max-width: none }
+
+/* Der Fuß eines Dialogs. Auf dem Telefon untereinander und in voller
+   Breite — nebeneinander wären die Ziele zu schmal für den Daumen. Die
+   tragende Antwort steht oben, weil dort der Daumen zuerst hinkommt. */
+.dialogfuss {
+  display: flex; flex-direction: column-reverse; gap: var(--m2);
+  margin-top: var(--m6);
+}
+.dialogfuss .knopf { width: 100%; display: flex }
+
+@media (min-width: 30rem) {
+  .dialogfuss {
+    flex-direction: row; justify-content: flex-end;
+    gap: var(--m3);
+  }
+  .dialogfuss .knopf { width: auto; display: inline-flex; min-width: 7rem }
+}
+
+/* Löschen und Verlassen sollen aussehen wie das, was sie sind. */
+.knopf--still.knopf--warnend {
+  color: var(--oxblut);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--oxblut) 35%, transparent);
+  background: var(--oxblut-2);
+}
 
 /* ---------------------------------------------------------------------
    Kleinteiliges

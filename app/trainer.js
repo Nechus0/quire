@@ -1,16 +1,23 @@
 /* =====================================================================
    Quire · Durchgang und Auswertung
 
-   Zur Lösung im Browser: sie kommt zusammen mit der Frage an und ist im
-   Netzwerk-Werkzeug sichtbar. Serverseitiges Prüfen wäre sauberer, würde
-   aber den Betrieb ohne Netz unmöglich machen. Bei einem Selbstlern-
-   werkzeug betrügt sich nur, wer sich selbst betrügt — deshalb bewusst
-   so, und hier vermerkt, damit es eine Entscheidung bleibt und kein
-   Versehen wird.
+   Zwei Entscheidungen, die den Aufbau erklären:
+
+   1. Zurückblättern zeigt, was man geantwortet hat — es lässt die
+      Antwort aber nicht ändern. Sonst müsste man entweder mehrfach in
+      dieselbe Zeile schreiben (die Datenbank verbietet das über
+      unique(durchgang, frage)) oder die Auswertung würde beschönigen,
+      was beim ersten Anlauf wirklich passiert ist. Ein Durchgang ist
+      eine Momentaufnahme, kein Aufsatz zum Überarbeiten.
+
+   2. Zur Lösung im Browser: sie kommt zusammen mit der Frage an und ist
+      im Netzwerk-Werkzeug sichtbar. Serverseitiges Prüfen wäre sauberer,
+      würde aber den Betrieb ohne Netz unmöglich machen. Bei einem
+      Selbstlernwerkzeug betrügt sich nur, wer sich selbst betrügt.
    ===================================================================== */
 
-import { h, roh, zahl, prozent, mmss, fokusname } from './text.js';
-import { $, $$, bloss, seite, melden, fragen, aufTun, PFEIL, laedt } from './ui.js';
+import { h, roh, zahl, prozent, mmss } from './text.js';
+import { $, $$, bloss, melden, fragen, aufTun, laedt } from './ui.js';
 import { saetze, durchgaenge, unterlagen, fehlertext } from './api.js';
 import { gehe } from './start.js';
 
@@ -18,22 +25,27 @@ const BUCHSTABE = ['A', 'B', 'C', 'D'];
 
 let LAUF = null;
 
+const sanft = () =>
+  window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+
 /* ---------------------------------------------------------------------
    Beginnen
    --------------------------------------------------------------------- */
 
 export async function starteDurchgang(satzId, nurFragen = null) {
   document.body.classList.remove('body--tor');
-  bloss(h`<div class="blatt">${roh(laedt('Fragen werden geladen …'))}</div>`);
+  bloss(h`<div class="blatt">${laedt('Fragen werden geladen …')}</div>`);
 
   const [{ data: fragenListe, error }, { data: dok }] = await Promise.all([
     saetze.fragen(satzId), unterlagen.liste(),
   ]);
 
   if (error || !fragenListe?.length) {
-    bloss(h`<div class="blatt"><div class="hinweis hinweis--fehler abstand-oben">${
-      error ? fehlertext(error) : 'Zu diesem Satz gibt es keine Fragen.'}</div>
-      <button class="knopf knopf--still knopf--breit abstand-oben" data-tun="t-raus">Zurück</button></div>`);
+    bloss(h`<div class="blatt">
+      <div class="hinweis hinweis--fehler abstand-oben">${
+        error ? fehlertext(error) : 'Zu diesem Satz gibt es keine Fragen.'}</div>
+      <button class="knopf knopf--still knopf--breit abstand-oben" data-tun="t-raus">Zurück</button>
+    </div>`);
     return;
   }
 
@@ -47,13 +59,13 @@ export async function starteDurchgang(satzId, nurFragen = null) {
     satz: satzId,
     durchgang: durchgang?.id ?? null,
     fragen: auswahl,
-    titel: dok?.length ? dok : [],
+    /* Parallel zu `fragen`, mit Lücken: antworten[i] ist gesetzt, sobald
+       Frage i beantwortet wurde. Kein Anhängen — sonst entstünde beim
+       Zurückblättern ein zweiter Eintrag zur selben Frage. */
+    antworten: new Array(auswahl.length),
     bei: 0,
-    antworten: [],
     begonnen: Date.now(),
     frageBegonnen: Date.now(),
-    gewaehlt: null,
-    aufgedeckt: false,
     quellen: Object.fromEntries((dok ?? []).map((d) => [d.id, d.titel])),
   };
 
@@ -67,12 +79,13 @@ export async function starteDurchgang(satzId, nurFragen = null) {
 function zeichneFrage() {
   const l = LAUF;
   const f = l.fragen[l.bei];
+  const a = l.antworten[l.bei];             // undefined = noch offen
   const optionen = Array.isArray(f.optionen) ? f.optionen : [];
+  const letzte = l.bei + 1 === l.fragen.length;
+  const alleGetan = l.antworten.every(Boolean);
 
-  const marke = l.fragen.map((_, i) => {
-    const klasse = i < l.bei ? 'getan' : i === l.bei ? 'hier' : '';
-    return `<i class="${klasse}"></i>`;
-  }).join('');
+  const marke = l.fragen.map((_, i) =>
+    `<i class="${i === l.bei ? 'hier' : l.antworten[i] ? 'getan' : ''}"></i>`).join('');
 
   bloss(h`
     <div class="seite seite--durchgang">
@@ -92,80 +105,127 @@ function zeichneFrage() {
       </header>
 
       <div class="blatt laufinhalt">
+        ${a ? h`<p class="rubrik">Bereits beantwortet</p>` : roh('')}
+
         <h2 class="frage">${f.frage}</h2>
 
-        <div class="antworten" id="t-antworten" role="group"
-             aria-label="Antwortmöglichkeiten">
+        <div class="antworten" id="t-antworten" role="group" aria-label="Antwortmöglichkeiten">
           ${optionen.map((o, i) => h`
-            <button class="antwort" data-tun="t-waehlen" data-i="${i}" aria-pressed="false">
+            <button class="antwort${a ? antwortklasse(i, a.gewaehlt, f.loesung) : ''}"
+                    data-tun="t-waehlen" data-i="${i}"
+                    aria-pressed="${a && a.gewaehlt === i ? 'true' : 'false'}"
+                    ${roh(a ? 'disabled' : '')}>
               <span class="kennung">${BUCHSTABE[i]}</span>
               <span>${o}</span>
             </button>`)}
         </div>
 
-        <div id="t-erlaeuterung"></div>
+        <div id="t-erlaeuterung">${a ? erlaeuterungHtml(f, a) : roh('')}</div>
       </div>
 
       <div class="laufuss blatt">
-        <button class="knopf knopf--tragend knopf--breit" id="t-weiter" disabled>
-          ${l.bei + 1 === l.fragen.length ? 'Auswerten' : 'Weiter'}
-        </button>
+        <div class="laufuss-reihe">
+          <button class="knopf knopf--still laufuss-zurueck" data-tun="t-zurueck"
+                  ${roh(l.bei === 0 ? 'disabled' : '')} aria-label="Vorige Frage">
+            <svg width="8" height="13" viewBox="0 0 8 13" fill="none" aria-hidden="true">
+              <path d="M6.5 1.5 1.5 6.5 6.5 11.5" stroke="currentColor"
+                    stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+          <button class="knopf knopf--tragend laufuss-weiter" id="t-weiter"
+                  ${roh(a ? '' : 'disabled')}>
+            ${letzte ? 'Auswerten' : alleGetan ? 'Weiter' : 'Weiter'}
+          </button>
+        </div>
       </div>
     </div>`);
 
-  l.gewaehlt = null;
-  l.aufgedeckt = false;
-  l.frageBegonnen = Date.now();
-
+  if (!a) l.frageBegonnen = Date.now();
   $('#t-weiter').addEventListener('click', weiter);
 }
 
+const antwortklasse = (i, gewaehlt, loesung) =>
+  i === loesung ? ' richtig' : i === gewaehlt ? ' falsch' : '';
+
+function erlaeuterungHtml(f, a) {
+  const quelle = f.beleg_dokument ? LAUF.quellen[f.beleg_dokument] : null;
+  return h`
+    <div class="erlaeuterung">
+      <p>${f.erlaeuterung || (a.richtig
+        ? 'Richtig.'
+        : `Richtig wäre ${BUCHSTABE[f.loesung]} gewesen.`)}</p>
+      ${quelle && f.beleg_seite
+        ? h`<p class="beleg klein">${quelle}, Seite <span class="zahl">${f.beleg_seite}</span></p>`
+        : roh('')}
+    </div>`;
+}
+
+/* ---------------------------------------------------------------------
+   Antworten
+   --------------------------------------------------------------------- */
+
 aufTun('t-waehlen', (knopf) => {
   const l = LAUF;
-  if (!l || l.aufgedeckt) return;
+  if (!l || l.antworten[l.bei]) return;      // schon beantwortet: nichts ändern
 
   const gewaehlt = Number(knopf.dataset.i);
   const f = l.fragen[l.bei];
   const richtig = gewaehlt === f.loesung;
 
-  l.gewaehlt = gewaehlt;
-  l.aufgedeckt = true;
-  l.antworten.push({
-    frage: f.id, gewaehlt, richtig,
-    dauer: Date.now() - l.frageBegonnen,
-  });
+  const a = { frage: f.id, gewaehlt, richtig, dauer: Date.now() - l.frageBegonnen };
+  l.antworten[l.bei] = a;
 
   $$('#t-antworten .antwort').forEach((b, i) => {
     b.setAttribute('aria-pressed', i === gewaehlt ? 'true' : 'false');
-    if (i === f.loesung) b.classList.add('richtig');
-    else if (i === gewaehlt) b.classList.add('falsch');
+    b.className = 'antwort' + antwortklasse(i, gewaehlt, f.loesung);
     b.disabled = true;
   });
 
-  const quelle = f.beleg_dokument ? l.quellen[f.beleg_dokument] : null;
-  $('#t-erlaeuterung').innerHTML = h`
-    <div class="erlaeuterung">
-      <p>${f.erlaeuterung || (richtig ? 'Richtig.' : `Richtig wäre ${BUCHSTABE[f.loesung]} gewesen.`)}</p>
-      ${quelle && f.beleg_seite
-        ? h`<p class="beleg klein">${quelle}, Seite <span class="zahl">${f.beleg_seite}</span></p>`
-        : roh('')}
-    </div>`;
+  $$('.laufmarke i')[l.bei]?.classList.add('getan');
+
+  const kasten = $('#t-erlaeuterung');
+  kasten.innerHTML = erlaeuterungHtml(f, a);
 
   const w = $('#t-weiter');
   w.disabled = false;
-  w.focus();
+
+  /* Der Grund für den Sprung: die Erläuterung entsteht unterhalb der
+     Antworten und liegt bei längeren Texten außerhalb des Bildes. Ohne
+     das hier müsste man nach jeder Antwort von Hand nachscrollen. */
+  requestAnimationFrame(() => {
+    kasten.scrollIntoView({ behavior: sanft(), block: 'end' });
+  });
 });
 
 function weiter() {
   const l = LAUF;
-  if (!l.aufgedeckt) return;
+  if (!l.antworten[l.bei]) return;
   if (l.bei + 1 < l.fragen.length) { l.bei++; zeichneFrage(); }
-  else auswerten();
+  else if (l.antworten.every(Boolean)) auswerten();
+  else {
+    // Beim Zurückblättern übersprungene Frage: dorthin springen.
+    l.bei = l.antworten.findIndex((x) => !x);
+    zeichneFrage();
+    melden('Diese Frage ist noch offen.');
+  }
 }
 
+aufTun('t-zurueck', () => {
+  const l = LAUF;
+  if (!l || l.bei === 0) return;
+  l.bei--;
+  zeichneFrage();
+});
+
 aufTun('t-abbrechen', async () => {
-  if (!await fragen('Durchgang verlassen?',
-      'Die bisherigen Antworten gehen verloren.', 'Verlassen', true)) return;
+  const l = LAUF;
+  const getan = l?.antworten.filter(Boolean).length ?? 0;
+  if (!await fragen(
+    'Durchgang verlassen?',
+    getan
+      ? `${getan} von ${l.fragen.length} Fragen sind beantwortet. Sie werden nicht gespeichert.`
+      : 'Der Durchgang wird nicht gespeichert.',
+    'Verlassen', true)) return;
   LAUF = null;
   gehe('saetze');
 });
@@ -178,21 +238,34 @@ aufTun('t-raus', () => gehe('saetze'));
 
 async function auswerten() {
   const l = LAUF;
-  const richtig = l.antworten.filter((a) => a.richtig).length;
-  const gesamt  = l.antworten.length;
+  const gegeben = l.antworten.filter(Boolean);
+  const richtig = gegeben.filter((a) => a.richtig).length;
+  const gesamt  = gegeben.length;
   const dauer   = (Date.now() - l.begonnen) / 1000;
 
+  /* Kein .catch() auf diesen Aufrufen.
+
+     Der Abfragebauer von supabase-js sieht aus wie ein Promise, ist aber
+     nur ein PromiseLike: er hat `then`, aber kein `catch`. Ein
+     `.catch(...)` daran wirft sofort einen TypeError — mitten in der
+     Auswertung. Und es braucht auch keines: die Bibliothek lehnt nicht
+     ab, sie liefert `{ data, error }`. Fehler werden gelesen, nicht
+     gefangen. */
   if (l.durchgang) {
-    await durchgaenge.antworten(l.durchgang, l.antworten).catch(console.error);
-    await durchgaenge.beenden(l.durchgang, richtig, gesamt).catch(console.error);
+    const { error: fehlerAntworten } = await durchgaenge.antworten(l.durchgang, gegeben);
+    const { error: fehlerEnde } = await durchgaenge.beenden(l.durchgang, richtig, gesamt);
+    if (fehlerAntworten || fehlerEnde) {
+      console.error('speichern', fehlerAntworten ?? fehlerEnde);
+      melden('Das Ergebnis konnte nicht gespeichert werden.');
+    }
   }
 
-  const falsche = l.antworten.filter((a) => !a.richtig).map((a) => a.frage);
+  const falsche = gegeben.filter((a) => !a.richtig).map((a) => a.frage);
 
-  // Wo es geklemmt hat: gruppiert nach der Belegstelle, denn die ist
-  // belegt — nicht nach einem geratenen Thema.
+  /* Wo es geklemmt hat: gruppiert nach der Belegstelle, denn die ist
+     belegt — nicht nach einem geratenen Thema. */
   const nachQuelle = new Map();
-  for (const a of l.antworten) {
+  for (const a of gegeben) {
     const f = l.fragen.find((x) => x.id === a.frage);
     const schluessel = f?.beleg_dokument ?? 'ohne';
     const e = nachQuelle.get(schluessel) ?? { richtig: 0, gesamt: 0 };
@@ -234,7 +307,7 @@ async function auswerten() {
 
         ${falsche.length
           ? h`<button class="knopf knopf--tragend knopf--breit" data-tun="t-fehler">
-                Die ${falsche.length} ${falsche.length === 1 ? 'Fehlerfrage' : 'Fehler'} wiederholen
+                ${falsche.length === 1 ? 'Die Fehlerfrage wiederholen' : `Die ${falsche.length} Fehler wiederholen`}
               </button>`
           : h`<div class="hinweis hinweis--merk">Alles richtig. Weiter so.</div>`}
 

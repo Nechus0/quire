@@ -65,8 +65,19 @@
   --radius-s:  8px;    /* Felder, Knöpfe */
   --leseweite: 34rem;  /* Zeilenlänge im Fließtext */
 
-  --tableiste: calc(50px + env(safe-area-inset-bottom));
+  /* Die Tab-Leiste klebt nicht mehr am Fensterrand, sie schwebt darüber.
+     Der Wert ist deshalb der Platz, den der Inhalt unten frei lassen
+     muss: Kapselhöhe + Abstand + sicherer Bereich. */
+  --kapsel-hoehe: 58px;
+  --kapsel-abstand: 10px;
+  --tableiste: calc(var(--kapsel-hoehe) + var(--kapsel-abstand) * 2 + env(safe-area-inset-bottom));
   --kopfleiste: 44px;
+
+  /* Glas. Ein Wert für die Trübung, einer für den Lichtsaum an der
+     Oberkante — der macht aus einer milchigen Fläche erst Glas. */
+  --glas:      color-mix(in srgb, var(--bogen) 62%, transparent);
+  --glas-saum: rgba(255,255,255,.65);
+  --glas-rand: rgba(26,26,24,.09);
 
   /* ---------- Schatten ----------
      Genau zwei. Karten liegen fast flach auf; nur was schwebt, wirft
@@ -100,5 +111,9 @@
 
     --heb-1: 0 1px 2px rgba(0,0,0,.4);
     --heb-2: 0 8px 28px rgba(0,0,0,.6);
+
+    --glas:      color-mix(in srgb, var(--bogen) 58%, transparent);
+    --glas-saum: rgba(255,255,255,.14);
+    --glas-rand: rgba(255,255,255,.10);
   }
 }

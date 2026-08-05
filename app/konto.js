@@ -212,18 +212,16 @@ export async function zeigeKonto() {
     </div>
 
     <div class="gruppe">
-      <p class="rubrik">Deine Daten</p>
       <div class="liste">
-        <button class="zeile" data-tun="daten-ausfuhr">
-          <span class="inhalt"><span class="name">Alles herunterladen</span>
-          <span class="unter klein leise">Unterlagen, Sätze, Fragen und Ergebnisse als JSON</span></span>
-          ${PFEIL}
-        </button>
         <button class="zeile" data-tun="konto-abmelden">
           <span class="inhalt"><span class="name">Abmelden</span></span>
           ${PFEIL}
         </button>
       </div>
+      <p class="fussnote klein leiser">
+        Deine Unterlagen und Ergebnisse bleiben in Quire. Es gibt bewusst
+        keinen Ausfuhrknopf — nichts verlässt die App als Datei.
+      </p>
     </div>`;
 }
 
